@@ -20,6 +20,7 @@ import { buildCommodityPrompt, buildUserFriendlyCommodityPrompt, type CommodityP
 import { type Exchange, type ExchangePricing, buildExchangePricing, convertPlanPrices, getExchangeInfo, getSupportedExchanges } from './exchange';
 import { CommodityPrediction, CommodityPredictionStatus } from '../../models';
 import { logger } from '../../config/logger';
+import { GEMINI_MODELS, GROQ_MODELS } from '../ai';
 
 export interface CommodityAnalysisResult {
     commodity: string;
@@ -152,13 +153,12 @@ function parseAIResponse(text: string): any | null {
  */
 async function runCommodityAI(promptText: string): Promise<{ result: any; model: string }> {
 
-    // â”€â”€ Try Groq first â”€â”€
+    // ── Try Groq first ──
     const groqKey = process.env.GROQ_API_KEY;
     if (groqKey && groqKey !== 'demo-key') {
-        const models = ['llama-3.3-70b-versatile', 'llama-3.1-8b-instant'];
         try {
             const client = new Groq({ apiKey: groqKey });
-            for (const model of models) {
+            for (const model of GROQ_MODELS) {
                 try {
                     logger.info(`[Commodity AI] Trying Groq ${model}...`);
                     const completion = await client.chat.completions.create({
@@ -174,7 +174,7 @@ async function runCommodityAI(promptText: string): Promise<{ result: any; model:
                     if (text) {
                         const parsed = parseAIResponse(text);
                         if (parsed) {
-                            logger.info(`[Commodity AI] âœ… Groq ${model} success`);
+                            logger.info(`[Commodity AI] ✅ Groq ${model} success`);
                             return { result: parsed, model: `groq-${model}` };
                         }
                     }
@@ -190,24 +190,32 @@ async function runCommodityAI(promptText: string): Promise<{ result: any; model:
         }
     }
 
-    // â”€â”€ Fallback to Gemini â”€â”€
+    // ── Fallback to Gemini ──
     const geminiKey = process.env.GEMINI_API_KEY;
     if (geminiKey && geminiKey !== 'demo-key') {
         try {
             logger.info(`[Commodity AI] Falling back to Gemini...`);
             const genAI = new GoogleGenerativeAI(geminiKey);
-            const model = genAI.getGenerativeModel({ model: 'gemini-2.0-flash' });
-            const result = await model.generateContent(promptText);
-            const text = result.response.text();
-            if (text) {
-                const parsed = parseAIResponse(text);
-                if (parsed) {
-                    logger.info(`[Commodity AI] âœ… Gemini success`);
-                    return { result: parsed, model: 'gemini-2.0-flash' };
+            for (const modelName of GEMINI_MODELS) {
+                try {
+                    const model = genAI.getGenerativeModel({ model: modelName });
+                    const result = await model.generateContent(promptText);
+                    const text = result.response.text();
+                    if (text) {
+                        const parsed = parseAIResponse(text);
+                        if (parsed) {
+                            logger.info(`[Commodity AI] ✅ Gemini ${modelName} success`);
+                            return { result: parsed, model: modelName };
+                        }
+                    }
+                } catch (err) {
+                    const msg = (err as Error).message;
+                    if (msg.includes('401') || msg.includes('API_KEY_INVALID')) break;
+                    logger.warn(`[Commodity AI] Gemini ${modelName} failed: ${msg}`);
                 }
             }
         } catch (err) {
-            logger.warn({ err }, `[Commodity AI] Gemini failed`);
+            logger.warn({ err }, `[Commodity AI] Gemini init failed`);
         }
     }
 

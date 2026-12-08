@@ -39,14 +39,15 @@ const parseResponse = (text: string): StockAnalysis | null => {
     }
 };
 
+export const GROQ_MODELS = [
+    'llama-3.3-70b-versatile',
+    'openai/gpt-oss-120b',
+    'llama-3.1-8b-instant',
+] as const;
+
 /** Analyze stock with Groq AI */
 export const analyzeWithGroq = async (input: PromptInput): Promise<StockAnalysis | null> => {
-    // Groq models - llama-3.3-70b is fast and capable
-    const modelsToTry = [
-        'llama-3.3-70b-versatile',
-        'llama-3.1-8b-instant',
-        'mixtral-8x7b-32768',
-    ];
+    const modelsToTry = GROQ_MODELS;
 
     try {
         const client = getClient();

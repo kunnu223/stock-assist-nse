@@ -77,5 +77,4 @@ cd apps/api && npx vitest run     # 193 tests
 
 ## Known gaps
 
-- The LLM model names in `apps/api/src/services/ai` are old and need updating before the analysis app's AI part works again.
 - Returns are price returns (dividends ignored), for the strategy and the benchmarks alike.

@@ -42,12 +42,16 @@ const parseResponse = (text: string): StockAnalysis | null => {
     }
 };
 
+export const GEMINI_MODELS = [
+    'gemini-4-hydrogen',
+    'gemini-3.8-flash',
+    'gemini-3.6-flash',
+    'gemini-3.5-flash-lite',
+] as const;
+
 /** Analyze stock with Gemini AI */
 export const analyzeWithGemini = async (input: PromptInput): Promise<StockAnalysis | null> => {
-    // Models found in your account
-    const modelsToTry = [
-        'gemini-2.0-flash', // The only model confirmed to exist (others 404)
-    ];
+    const modelsToTry = GEMINI_MODELS;
 
     const client = getClient();
     const prompt = buildPrompt(input);

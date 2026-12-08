@@ -98,6 +98,6 @@ const generateFallback = (input: PromptInput): StockAnalysis => {
     };
 };
 
-export { analyzeWithGroq } from './groq';
-export { analyzeWithGemini } from './gemini';
+export { analyzeWithGroq, GROQ_MODELS } from './groq';
+export { analyzeWithGemini, GEMINI_MODELS } from './gemini';
 export { buildPrompt, type PromptInput } from './prompt';
